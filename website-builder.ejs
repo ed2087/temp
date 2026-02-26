@@ -1,0 +1,509 @@
+<%
+/* ============================================
+   TOOLS/WEBSITE-BUILDER/WEBSITE-BUILDER.EJS
+   The website builder tool UI.
+
+   Split-screen layout (desktop only):
+   - Left panel:  multi-step wizard form
+   - Right panel: live preview iframe
+
+   Steps:
+   1. Business Info    — pre-filled from account
+   2. Services         — up to 10 services
+   3. Style & Language — palette + language choice
+   4. Images           — logo + hero upload
+   5. Review & Generate
+
+   JS handles:
+   - Step navigation
+   - Auto-save on every step
+   - Claude generation call
+   - Preview iframe refresh
+   - Publish/unpublish toggle
+   - Slug editor
+   - Analytics display
+   - Leads viewer
+   ============================================ */
+%>
+<%- include('../../partials/head') %>
+
+<%- include('../../partials/breadcrumbs') %>
+
+<main class="wb-container">
+
+  <!-- ========================================
+       PAGE HEADER
+  ======================================== -->
+  <header class="wb-header">
+    <div class="wb-header-left">
+      <h1>Website Builder</h1>
+      <p class="wb-header-subtitle">Build and publish your business website</p>
+    </div>
+    <div class="wb-header-right">
+      <!-- Site status badge -->
+      <span class="wb-status-badge" id="wbStatusBadge" data-status="draft">Draft</span>
+
+      <!-- Publish toggle -->
+      <button
+        class="btn btn-primary"
+        id="btnPublish"
+        data-action="publish"
+        disabled>
+        Publish Website
+      </button>
+      <!-- View live site -->
+      <a class="btn btn-secondary"
+        id="btnViewLive"
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+        data-hidden="true">
+        View Live Site ↗
+      </a>
+    </div>
+  </header>
+
+  <!-- ========================================
+       TABS — BUILDER / ANALYTICS / LEADS
+  ======================================== -->
+  <nav class="wb-tabs" aria-label="Website Builder Tabs">
+    <button class="wb-tab active" data-tab="builder">Builder</button>
+    <button class="wb-tab"        data-tab="analytics">Analytics</button>
+    <button class="wb-tab"        data-tab="leads">
+      Leads
+      <span class="wb-tab-badge" id="unreadLeadsBadge" style="display: none;">0</span>
+    </button>
+  </nav>
+
+  <!-- ========================================
+       TAB: BUILDER
+  ======================================== -->
+  <section class="wb-tab-panel active" id="tabBuilder">
+    <div class="wb-split">
+
+      <!-- LEFT PANEL — Wizard Form -->
+      <div class="wb-form-panel">
+
+        <!-- Step Indicator -->
+        <div class="wb-steps" id="wbSteps">
+          <div class="wb-step active" data-step="1">
+            <span class="wb-step-number">1</span>
+            <span class="wb-step-label">Business</span>
+          </div>
+          <div class="wb-step-connector"></div>
+          <div class="wb-step" data-step="2">
+            <span class="wb-step-number">2</span>
+            <span class="wb-step-label">Services</span>
+          </div>
+          <div class="wb-step-connector"></div>
+          <div class="wb-step" data-step="3">
+            <span class="wb-step-number">3</span>
+            <span class="wb-step-label">Style</span>
+          </div>
+          <div class="wb-step-connector"></div>
+          <div class="wb-step" data-step="4">
+            <span class="wb-step-number">4</span>
+            <span class="wb-step-label">Images</span>
+          </div>
+          <div class="wb-step-connector"></div>
+          <div class="wb-step" data-step="5">
+            <span class="wb-step-number">5</span>
+            <span class="wb-step-label">Generate</span>
+          </div>
+        </div>
+
+        <!-- ============================
+             STEP 1 — BUSINESS INFO
+        ============================ -->
+        <div class="wb-step-panel active" id="stepPanel1">
+          <h2 class="wb-step-title">Business Information</h2>
+          <p class="wb-step-desc">This is pre-filled from your account. Edit here or update in Account Settings.</p>
+
+          <div class="form-group">
+            <label for="wbBusinessName">Business Name <span class="required">*</span></label>
+            <input
+              type="text"
+              id="wbBusinessName"
+              name="businessName"
+              placeholder="e.g. Ramos Auto Repair"
+              required>
+          </div>
+
+          <div class="form-group">
+            <label for="wbBusinessType">Business Type <span class="required">*</span></label>
+            <input
+              type="text"
+              id="wbBusinessType"
+              name="businessType"
+              placeholder="e.g. Auto Repair, Salon, Restaurant">
+          </div>
+
+          <div class="form-group">
+            <label for="wbDescription">Business Description</label>
+            <textarea
+              id="wbDescription"
+              name="businessDescription"
+              rows="3"
+              placeholder="What does your business do? Who do you serve?"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="wbTagline">Tagline</label>
+            <input
+              type="text"
+              id="wbTagline"
+              name="tagline"
+              placeholder="e.g. Quality service you can trust">
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="wbPhone">Phone Number</label>
+              <input
+                type="tel"
+                id="wbPhone"
+                name="phone"
+                placeholder="(803) 555-1234">
+            </div>
+            <div class="form-group">
+              <label for="wbWhatsapp">WhatsApp Number</label>
+              <input
+                type="tel"
+                id="wbWhatsapp"
+                name="whatsapp"
+                placeholder="18035551234 (no dashes)">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="wbEmail">Contact Email</label>
+            <input
+              type="email"
+              id="wbEmail"
+              name="email"
+              placeholder="contact@yourbusiness.com">
+          </div>
+
+          <div class="form-group">
+            <label for="wbAddress">Address</label>
+            <input
+              type="text"
+              id="wbAddress"
+              name="address"
+              placeholder="123 Main St, Lancaster, SC 29720">
+          </div>
+
+          <div class="form-group">
+            <label for="wbHours">Business Hours</label>
+            <input
+              type="text"
+              id="wbHours"
+              name="hours"
+              placeholder="Mon-Fri 8am-6pm, Sat 9am-3pm">
+          </div>
+
+          <div class="form-group">
+            <label>Primary Call to Action</label>
+            <div class="wb-cta-options">
+              <label class="wb-radio-option">
+                <input type="radio" name="ctaType" value="both" checked>
+                <span>Phone + WhatsApp</span>
+              </label>
+              <label class="wb-radio-option">
+                <input type="radio" name="ctaType" value="phone">
+                <span>Phone Only</span>
+              </label>
+              <label class="wb-radio-option">
+                <input type="radio" name="ctaType" value="whatsapp">
+                <span>WhatsApp Only</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="wb-step-nav">
+            <div></div>
+            <button class="btn btn-primary" data-action="next-step">Next: Services →</button>
+          </div>
+        </div>
+
+        <!-- ============================
+             STEP 2 — SERVICES
+        ============================ -->
+        <div class="wb-step-panel" id="stepPanel2">
+          <h2 class="wb-step-title">Your Services</h2>
+          <p class="wb-step-desc">Add up to 10 services. Each service will get its own card on your website.</p>
+
+          <div id="servicesContainer">
+            <!-- Service cards injected by JS -->
+          </div>
+
+          <button class="btn btn-secondary wb-add-service-btn" data-action="add-service">
+            + Add Service
+          </button>
+
+          <div class="wb-step-nav">
+            <button class="btn btn-ghost" data-action="prev-step">← Back</button>
+            <button class="btn btn-primary" data-action="next-step">Next: Style →</button>
+          </div>
+        </div>
+
+        <!-- ============================
+             STEP 3 — STYLE & LANGUAGE
+        ============================ -->
+        <div class="wb-step-panel" id="stepPanel3">
+          <h2 class="wb-step-title">Style & Language</h2>
+          <p class="wb-step-desc">Choose the look and feel of your website.</p>
+
+          <div class="form-group">
+            <label>Color Palette</label>
+            <div class="wb-palette-grid" id="paletteGrid">
+              <!-- Palette options injected by JS from API data -->
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Website Language</label>
+            <div class="wb-lang-options">
+              <label class="wb-radio-option">
+                <input type="radio" name="language" value="en" checked>
+                <span>English Only</span>
+              </label>
+              <label class="wb-radio-option">
+                <input type="radio" name="language" value="es">
+                <span>Spanish Only</span>
+              </label>
+              <label class="wb-radio-option">
+                <input type="radio" name="language" value="both">
+                <span>Both (with toggle)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="wbAdditionalNotes">Additional Notes for AI</label>
+            <textarea
+              id="wbAdditionalNotes"
+              name="additionalNotes"
+              rows="3"
+              placeholder="Any specific requests? e.g. 'Include a gallery section' or 'Use a dark theme'"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="wbCustomSlug">Your Website URL</label>
+            <div class="wb-slug-input-wrap">
+              <span class="wb-slug-prefix">/biz/</span>
+              <input
+                type="text"
+                id="wbCustomSlug"
+                name="customSlug"
+                placeholder="your-business-name"
+                pattern="[a-z0-9\-]+"
+                title="Lowercase letters, numbers, and hyphens only">
+            </div>
+            <p class="form-hint">This is your public URL. Lowercase letters, numbers, and hyphens only.</p>
+          </div>
+
+          <div class="wb-step-nav">
+            <button class="btn btn-ghost" data-action="prev-step">← Back</button>
+            <button class="btn btn-primary" data-action="next-step">Next: Images →</button>
+          </div>
+        </div>
+
+        <!-- ============================
+             STEP 4 — IMAGES
+        ============================ -->
+        <div class="wb-step-panel" id="stepPanel4">
+          <h2 class="wb-step-title">Images</h2>
+          <p class="wb-step-desc">Upload your logo and a hero image. Both are optional — Claude will design around what you provide.</p>
+
+          <div class="form-group">
+            <label>Logo</label>
+            <div class="wb-upload-area" id="logoUploadArea" data-upload="logo">
+              <div class="wb-upload-placeholder" id="logoPlaceholder">
+                <span class="wb-upload-icon">🖼️</span>
+                <p>Click to upload logo</p>
+                <p class="form-hint">PNG or JPG, max 2MB</p>
+              </div>
+              <img class="wb-upload-preview" id="logoPreview" src="" alt="Logo preview" style="display:none;">
+              <input type="file" id="logoFile" accept="image/png,image/jpeg" data-upload-input="logo">
+            </div>
+            <input type="hidden" id="wbLogoUrl" name="logoUrl">
+          </div>
+
+          <div class="form-group">
+            <label>Hero Image</label>
+            <div class="wb-upload-area" id="heroUploadArea" data-upload="hero">
+              <div class="wb-upload-placeholder" id="heroPlaceholder">
+                <span class="wb-upload-icon">🌅</span>
+                <p>Click to upload hero image</p>
+                <p class="form-hint">PNG or JPG, max 5MB — used as the main banner</p>
+              </div>
+              <img class="wb-upload-preview" id="heroPreview" src="" alt="Hero preview" style="display:none;">
+              <input type="file" id="heroFile" accept="image/png,image/jpeg" data-upload-input="hero">
+            </div>
+            <input type="hidden" id="wbHeroUrl" name="heroUrl">
+          </div>
+
+          <div class="wb-step-nav">
+            <button class="btn btn-ghost" data-action="prev-step">← Back</button>
+            <button class="btn btn-primary" data-action="next-step">Next: Review →</button>
+          </div>
+        </div>
+
+        <!-- ============================
+             STEP 5 — REVIEW & GENERATE
+        ============================ -->
+        <div class="wb-step-panel" id="stepPanel5">
+          <h2 class="wb-step-title">Review & Generate</h2>
+          <p class="wb-step-desc">Review your info before generating. Claude will build your complete website.</p>
+
+          <!-- Summary card -->
+          <div class="wb-review-card" id="reviewCard">
+            <!-- Injected by JS -->
+          </div>
+
+          <!-- Generation counter -->
+          <div class="wb-gen-counter">
+            <span id="genRemainingText">10 generations remaining today</span>
+          </div>
+
+          <!-- Terms -->
+          <label class="wb-terms-check">
+            <input type="checkbox" id="termsCheck" data-terms>
+            <span>I confirm I own or have rights to all uploaded images and content.</span>
+          </label>
+
+          <div class="wb-step-nav">
+            <button class="btn btn-ghost" data-action="prev-step">← Back</button>
+            <button
+              class="btn btn-generate"
+              id="btnGenerate"
+              data-action="generate"
+              disabled>
+              ✨ Generate My Website
+            </button>
+          </div>
+
+          <!-- Generation status -->
+          <div class="wb-gen-status" id="genStatus" style="display:none;">
+            <div class="wb-gen-spinner"></div>
+            <p id="genStatusText">Claude is building your website...</p>
+          </div>
+        </div>
+
+      </div>
+      <!-- END LEFT PANEL -->
+
+      <!-- RIGHT PANEL — Live Preview -->
+      <div class="wb-preview-panel">
+
+        <div class="wb-preview-header">
+          <span class="wb-preview-label">Preview</span>
+          <div class="wb-preview-toggles">
+            <button class="wb-preview-btn active" data-preview="desktop" aria-label="Desktop view">🖥️</button>
+            <button class="wb-preview-btn"         data-preview="mobile"  aria-label="Mobile view">📱</button>
+          </div>
+          <button class="btn btn-sm btn-ghost" id="btnRefreshPreview" data-action="refresh-preview">↻ Refresh</button>
+        </div>
+
+        <div class="wb-preview-frame-wrap" id="previewFrameWrap">
+
+          <!-- Empty state — no website yet -->
+          <div class="wb-preview-empty" id="previewEmpty">
+            <div class="wb-preview-empty-icon">🌐</div>
+            <h3>Your website preview will appear here</h3>
+            <p>Fill out the form and click Generate to see your site.</p>
+          </div>
+
+          <!-- iframe — shown after generation -->
+          <iframe
+            class="wb-preview-iframe"
+            id="previewIframe"
+            title="Website Preview"
+            style="display:none;"
+            sandbox="allow-scripts allow-same-origin">
+          </iframe>
+
+        </div>
+
+        <!-- URL bar below preview -->
+        <div class="wb-preview-url" id="previewUrl" style="display:none;">
+          <span class="wb-url-prefix">/biz/</span>
+          <span class="wb-url-slug" id="previewUrlSlug">your-site</span>
+        </div>
+
+      </div>
+      <!-- END RIGHT PANEL -->
+
+    </div>
+  </section>
+
+  <!-- ========================================
+       TAB: ANALYTICS
+  ======================================== -->
+  <section class="wb-tab-panel" id="tabAnalytics">
+
+    <div class="wb-analytics-grid">
+
+      <div class="wb-stat-card">
+        <span class="wb-stat-icon">👁️</span>
+        <div class="wb-stat-info">
+          <span class="wb-stat-value" id="statPageViews">—</span>
+          <span class="wb-stat-label">Total Page Views</span>
+        </div>
+      </div>
+
+      <div class="wb-stat-card">
+        <span class="wb-stat-icon">📩</span>
+        <div class="wb-stat-info">
+          <span class="wb-stat-value" id="statTotalLeads">—</span>
+          <span class="wb-stat-label">Total Leads</span>
+        </div>
+      </div>
+
+      <div class="wb-stat-card">
+        <span class="wb-stat-icon">📅</span>
+        <div class="wb-stat-info">
+          <span class="wb-stat-value" id="statLastViewed">—</span>
+          <span class="wb-stat-label">Last Visited</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Daily views chart placeholder -->
+    <div class="wb-chart-card">
+      <h3>Views — Last 7 Days</h3>
+      <div class="wb-chart" id="viewsChart">
+        <!-- Bar chart injected by JS -->
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ========================================
+       TAB: LEADS
+  ======================================== -->
+  <section class="wb-tab-panel" id="tabLeads">
+
+    <div class="wb-leads-header">
+      <h2>Contact Form Leads</h2>
+      <p class="wb-leads-desc">People who submitted your website's contact form.</p>
+    </div>
+
+    <div class="wb-leads-list" id="leadsList">
+      <!-- Lead cards injected by JS -->
+    </div>
+
+    <div class="wb-leads-empty" id="leadsEmpty" style="display:none;">
+      <p>No leads yet. Once people contact you through your website, they'll appear here.</p>
+    </div>
+
+  </section>
+
+</main>
+
+<%- include('../../partials/modal-confirm') %>
+<%- include('../../partials/modal-alert') %>
+
+<%- include('../../partials/footer') %>
